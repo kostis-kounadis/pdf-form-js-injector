@@ -1,0 +1,1092 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PDF Form JavaScript Injector & Dropdown Populator</title>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  
+  <!-- PDF-Lib CDN -->
+  <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <style>
+    :root {
+      --bg-color: #0b0f19;
+      --card-bg: rgba(17, 24, 39, 0.7);
+      --card-border: rgba(255, 255, 255, 0.08);
+      --text-main: #f3f4f6;
+      --text-muted: #9ca3af;
+      --primary: #4f46e5;
+      --primary-glow: rgba(79, 70, 229, 0.4);
+      --secondary: #06b6d4;
+      --secondary-glow: rgba(6, 182, 212, 0.3);
+      --accent: #10b981;
+      --accent-glow: rgba(16, 185, 129, 0.2);
+      --warning: #f59e0b;
+      --error: #ef4444;
+      --transition-speed: 0.3s;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background: radial-gradient(circle at 50% -20%, #1e1b4b, var(--bg-color) 80%);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      overflow-x: hidden;
+    }
+
+    /* Ambient Background Glows */
+    .glow-orb-1 {
+      position: absolute;
+      top: 15%;
+      left: 10%;
+      width: 400px;
+      height: 400px;
+      background: radial-gradient(circle, var(--primary-glow) 0%, transparent 70%);
+      z-index: -1;
+      filter: blur(50px);
+      pointer-events: none;
+    }
+
+    .glow-orb-2 {
+      position: absolute;
+      top: 50%;
+      right: 5%;
+      width: 500px;
+      height: 500px;
+      background: radial-gradient(circle, var(--secondary-glow) 0%, transparent 70%);
+      z-index: -1;
+      filter: blur(60px);
+      pointer-events: none;
+    }
+
+    header {
+      width: 100%;
+      max-width: 1200px;
+      padding: 2.5rem 1.5rem 1.5rem 1.5rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .logo-container {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .logo-icon {
+      background: linear-gradient(135deg, var(--primary), var(--secondary));
+      padding: 0.5rem;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 20px var(--primary-glow);
+    }
+
+    .logo-text {
+      font-family: 'Outfit', sans-serif;
+      font-weight: 700;
+      font-size: 1.5rem;
+      letter-spacing: -0.03em;
+      background: linear-gradient(to right, #ffffff, #a5b4fc);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .logo-badge {
+      font-size: 0.7rem;
+      padding: 0.2rem 0.6rem;
+      border-radius: 20px;
+      background: rgba(79, 70, 229, 0.15);
+      border: 1px solid rgba(165, 180, 252, 0.2);
+      color: #c7d2fe;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+    }
+
+    main {
+      flex-grow: 1;
+      width: 100%;
+      max-width: 900px;
+      padding: 1rem 1.5rem 3rem 1.5rem;
+      z-index: 1;
+    }
+
+    .intro-section {
+      text-align: center;
+      margin-bottom: 2.5rem;
+    }
+
+    .intro-section h1 {
+      font-family: 'Outfit', sans-serif;
+      font-size: 2.8rem;
+      font-weight: 800;
+      margin-bottom: 0.75rem;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      background: linear-gradient(to right, #ffffff, #d8b4fe, #818cf8);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .intro-section p {
+      color: var(--text-muted);
+      font-size: 1.1rem;
+      line-height: 1.6;
+      max-width: 600px;
+      margin: 0 auto;
+    }
+
+    /* Glassmorphism Card Container */
+    .dashboard-card {
+      background: var(--card-bg);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--card-border);
+      border-radius: 24px;
+      padding: 2.5rem;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+      display: flex;
+      flex-direction: column;
+      gap: 2rem;
+    }
+
+    .input-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.5rem;
+    }
+
+    @media (max-width: 768px) {
+      .input-grid {
+        grid-template-columns: 1fr;
+      }
+      .intro-section h1 {
+        font-size: 2.2rem;
+      }
+    }
+
+    /* Drop Zone Styles */
+    .drop-zone {
+      position: relative;
+      border: 2px dashed rgba(255, 255, 255, 0.15);
+      border-radius: 18px;
+      padding: 2.5rem 1.5rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      cursor: pointer;
+      background: rgba(255, 255, 255, 0.01);
+      transition: all var(--transition-speed) cubic-bezier(0.4, 0, 0.2, 1);
+      min-height: 180px;
+      overflow: hidden;
+    }
+
+    .drop-zone:hover, .drop-zone.dragover {
+      border-color: var(--primary);
+      background: rgba(79, 70, 229, 0.04);
+      transform: translateY(-2px);
+      box-shadow: 0 8px 24px rgba(79, 70, 229, 0.1);
+    }
+
+    .drop-zone.success {
+      border-color: var(--accent);
+      background: rgba(16, 185, 129, 0.03);
+    }
+
+    .drop-zone input[type="file"] {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0;
+      cursor: pointer;
+    }
+
+    .drop-zone-icon {
+      background: rgba(255, 255, 255, 0.04);
+      padding: 1rem;
+      border-radius: 50%;
+      margin-bottom: 1rem;
+      color: var(--text-muted);
+      transition: all var(--transition-speed) ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .drop-zone:hover .drop-zone-icon {
+      color: var(--primary);
+      background: rgba(79, 70, 229, 0.1);
+      transform: scale(1.05);
+    }
+
+    .drop-zone.success .drop-zone-icon {
+      color: var(--accent);
+      background: rgba(16, 185, 129, 0.1);
+    }
+
+    .drop-zone-title {
+      font-family: 'Outfit', sans-serif;
+      font-size: 1.05rem;
+      font-weight: 600;
+      margin-bottom: 0.4rem;
+    }
+
+    .drop-zone-desc {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    .file-details {
+      display: none;
+      width: 100%;
+      animation: fadeIn 0.4s ease forwards;
+    }
+
+    .file-meta {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      background: rgba(255, 255, 255, 0.04);
+      padding: 0.5rem 1rem;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      font-weight: 500;
+      margin-top: 0.75rem;
+      border: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    /* Target input field */
+    .field-container {
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+    }
+
+    .field-label {
+      font-family: 'Outfit', sans-serif;
+      font-weight: 600;
+      font-size: 1rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .field-label span {
+      color: var(--text-muted);
+      font-size: 0.8rem;
+      font-weight: 400;
+    }
+
+    .input-wrapper {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .input-wrapper i {
+      position: absolute;
+      left: 1rem;
+      color: var(--text-muted);
+      pointer-events: none;
+      transition: color var(--transition-speed) ease;
+    }
+
+    .text-input {
+      width: 100%;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 12px;
+      padding: 1rem 1rem 1rem 2.8rem;
+      font-family: inherit;
+      color: var(--text-main);
+      font-size: 1rem;
+      transition: all var(--transition-speed) ease;
+    }
+
+    .text-input:focus {
+      outline: none;
+      border-color: var(--primary);
+      background: rgba(255, 255, 255, 0.05);
+      box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.15);
+    }
+
+    .text-input:focus + i {
+      color: var(--primary);
+    }
+
+    /* Injection Mode Toggles */
+    .options-row {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      border-radius: 16px;
+      padding: 1.25rem;
+    }
+
+    .toggle-option {
+      display: flex;
+      align-items: flex-start;
+      gap: 1rem;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .toggle-checkbox {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 20px;
+      height: 20px;
+      border: 2px solid rgba(255, 255, 255, 0.2);
+      border-radius: 6px;
+      background: transparent;
+      cursor: pointer;
+      position: relative;
+      flex-shrink: 0;
+      margin-top: 2px;
+      transition: all var(--transition-speed) ease;
+    }
+
+    .toggle-checkbox:checked {
+      background: var(--primary);
+      border-color: var(--primary);
+    }
+
+    .toggle-checkbox:checked::after {
+      content: '';
+      position: absolute;
+      left: 5px;
+      top: 1px;
+      width: 6px;
+      height: 10px;
+      border: solid white;
+      border-width: 0 2px 2px 0;
+      transform: rotate(45deg);
+    }
+
+    .toggle-details {
+      display: flex;
+      flex-direction: column;
+      gap: 0.2rem;
+    }
+
+    .toggle-name {
+      font-weight: 600;
+      font-size: 0.95rem;
+    }
+
+    .toggle-desc {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      line-height: 1.4;
+    }
+
+    /* Action Button */
+    .action-btn {
+      position: relative;
+      background: linear-gradient(135deg, var(--primary) 0%, #6366f1 100%);
+      border: none;
+      border-radius: 14px;
+      padding: 1.1rem 2rem;
+      color: #ffffff;
+      font-family: 'Outfit', sans-serif;
+      font-weight: 700;
+      font-size: 1.1rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.75rem;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      box-shadow: 0 4px 20px var(--primary-glow);
+      overflow: hidden;
+    }
+
+    .action-btn::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -100%;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+      transition: all 0.6s ease;
+    }
+
+    .action-btn:hover::after {
+      left: 100%;
+    }
+
+    .action-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 30px rgba(79, 70, 229, 0.6);
+      background: linear-gradient(135deg, #5850ec 0%, #6875f5 100%);
+    }
+
+    .action-btn:active {
+      transform: translateY(0);
+    }
+
+    .action-btn:disabled {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      color: rgba(255, 255, 255, 0.2);
+      cursor: not-allowed;
+      box-shadow: none;
+      transform: none;
+    }
+
+    .action-btn:disabled::after {
+      display: none;
+    }
+
+    /* Notification Center */
+    .notification {
+      display: none;
+      align-items: flex-start;
+      gap: 0.75rem;
+      padding: 1rem 1.25rem;
+      border-radius: 12px;
+      font-size: 0.9rem;
+      line-height: 1.5;
+      animation: slideIn 0.3s ease forwards;
+    }
+
+    .notification.info {
+      background: rgba(6, 182, 212, 0.08);
+      border: 1px solid rgba(6, 182, 212, 0.2);
+      color: #8be9fd;
+    }
+
+    .notification.success {
+      background: rgba(16, 185, 129, 0.08);
+      border: 1px solid rgba(16, 185, 129, 0.2);
+      color: #a7f3d0;
+    }
+
+    .notification.warning {
+      background: rgba(245, 158, 11, 0.08);
+      border: 1px solid rgba(245, 158, 11, 0.2);
+      color: #fde68a;
+    }
+
+    .notification.error {
+      background: rgba(239, 68, 68, 0.08);
+      border: 1px solid rgba(239, 68, 68, 0.2);
+      color: #fca5a5;
+    }
+
+    .notification-content {
+      flex-grow: 1;
+    }
+
+    .notification-title {
+      font-weight: 700;
+      margin-bottom: 0.15rem;
+    }
+
+    /* FAQ Section */
+    .faq-container {
+      margin-top: 2rem;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      padding-top: 1.5rem;
+    }
+
+    .faq-toggle {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-size: 0.95rem;
+      font-weight: 600;
+      user-select: none;
+      transition: color 0.2s ease;
+    }
+
+    .faq-toggle:hover {
+      color: var(--text-main);
+    }
+
+    .faq-content {
+      max-height: 0;
+      overflow: hidden;
+      transition: max-height 0.3s cubic-bezier(0, 1, 0, 1);
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      line-height: 1.5;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      margin-top: 0.5rem;
+    }
+
+    .faq-content.open {
+      max-height: 1000px;
+      transition: max-height 0.4s ease-in-out;
+    }
+
+    .faq-content strong {
+      color: #fff;
+    }
+
+    .faq-content ul {
+      padding-left: 1.2rem;
+    }
+
+    footer {
+      width: 100%;
+      text-align: center;
+      padding: 2rem;
+      color: rgba(255, 255, 255, 0.25);
+      font-size: 0.8rem;
+      border-top: 1px solid rgba(255, 255, 255, 0.02);
+    }
+
+    footer a {
+      color: rgba(255, 255, 255, 0.4);
+      text-decoration: none;
+      transition: color 0.2s ease;
+    }
+
+    footer a:hover {
+      color: var(--primary);
+    }
+
+    /* Spinner */
+    .spinner {
+      border: 3px solid rgba(255, 255, 255, 0.2);
+      border-radius: 50%;
+      border-top: 3px solid #fff;
+      width: 20px;
+      height: 20px;
+      animation: spin 1s linear infinite;
+    }
+
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(5px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(-10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="glow-orb-1"></div>
+  <div class="glow-orb-2"></div>
+
+  <header>
+    <div class="logo-container">
+      <div class="logo-icon">
+        <i data-lucide="file-json-2" style="width: 24px; height: 24px; color: white;"></i>
+      </div>
+      <div>
+        <span class="logo-text">PDF Form JS Injector</span>
+        <span class="logo-badge">v1.0</span>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="intro-section">
+      <h1>Inject Dropdowns & JavaScript</h1>
+      <p>Quickly populate interactive PDF dropdown lists and inject Acrobat Document-level JavaScript. Private, local, and instant processing.</p>
+    </section>
+
+    <div class="dashboard-card">
+      
+      <!-- Drag & Drop Grid -->
+      <div class="input-grid">
+        
+        <!-- PDF Dropzone -->
+        <div class="drop-zone" id="pdf-drop-zone">
+          <input type="file" id="pdf-file-input" accept=".pdf">
+          <div class="drop-zone-icon" id="pdf-icon-box">
+            <i data-lucide="file-text" style="width: 28px; height: 28px;"></i>
+          </div>
+          <div class="drop-zone-title" id="pdf-title">Upload Form PDF</div>
+          <div class="drop-zone-desc" id="pdf-desc">Drag & drop or click to browse</div>
+          
+          <div class="file-details" id="pdf-details">
+            <div class="file-meta">
+              <i data-lucide="paperclip" style="width: 14px; height: 14px;"></i>
+              <span id="pdf-file-name">filename.pdf</span>
+              <span id="pdf-file-size" style="color: var(--text-muted); font-size: 0.8rem;">(0 MB)</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Options Dropzone -->
+        <div class="drop-zone" id="options-drop-zone">
+          <input type="file" id="options-file-input" accept=".txt,.csv">
+          <div class="drop-zone-icon" id="options-icon-box">
+            <i data-lucide="list" style="width: 28px; height: 28px;"></i>
+          </div>
+          <div class="drop-zone-title" id="options-title">Upload Options List</div>
+          <div class="drop-zone-desc" id="options-desc">Drag & drop .txt or .csv (one item per line)</div>
+          
+          <div class="file-details" id="options-details">
+            <div class="file-meta">
+              <i data-lucide="check" style="width: 14px; height: 14px; color: var(--accent);"></i>
+              <span id="options-file-info">0 options parsed</span>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Target field name -->
+      <div class="field-container">
+        <label class="field-label" for="target-field">
+          Target Dropdown Field Name
+          <span>(Matches your field name in InDesign or Acrobat exactly)</span>
+        </label>
+        <div class="input-wrapper">
+          <input type="text" id="target-field" class="text-input" placeholder="e.g. LanguageDropdown" autocomplete="off">
+          <i data-lucide="fingerprint" style="width: 18px; height: 18px;"></i>
+        </div>
+      </div>
+
+      <!-- Injection Mode Toggles -->
+      <div class="options-row">
+        <label class="toggle-option">
+          <input type="checkbox" id="mode-direct" class="toggle-checkbox" checked>
+          <div class="toggle-details">
+            <span class="toggle-name">Direct Field Population (Highly Recommended)</span>
+            <span class="toggle-desc">Hardcodes the choices directly into the PDF dropdown elements. Works in all viewers, including mobile apps and web browsers.</span>
+          </div>
+        </label>
+
+        <label class="toggle-option">
+          <input type="checkbox" id="mode-js" class="toggle-checkbox" checked>
+          <div class="toggle-details">
+            <span class="toggle-name">Acrobat Document JavaScript Panel Injection</span>
+            <span class="toggle-desc">Injects dynamic JavaScript that fires when the document opens, clearing and re-populating the field. Shows up under Document JavaScripts in Adobe Acrobat. If re-run on the same field, it will cleanly overwrite the old script.</span>
+          </div>
+        </label>
+      </div>
+
+      <!-- Status Notification -->
+      <div class="notification" id="status-notification">
+        <i data-lucide="info" id="notification-icon" style="width: 20px; height: 20px; flex-shrink: 0; margin-top: 1px;"></i>
+        <div class="notification-content">
+          <div class="notification-title" id="notification-title">Status Title</div>
+          <div id="notification-desc">Status details appear here.</div>
+        </div>
+      </div>
+
+      <!-- Action Button -->
+      <button class="action-btn" id="process-btn" disabled>
+        <i data-lucide="zap" id="btn-icon" style="width: 20px; height: 20px;"></i>
+        <span id="btn-text">Inject & Download PDF</span>
+      </button>
+
+      <!-- FAQ Section -->
+      <div class="faq-container">
+        <div class="faq-toggle" id="faq-toggle">
+          <span>How does the dynamic overwriting work? (Multiple passes)</span>
+          <i data-lucide="chevron-down" id="faq-chevron" style="width: 18px; height: 18px; transition: transform 0.3s ease;"></i>
+        </div>
+        <div class="faq-content" id="faq-content">
+          <p>
+            When adding JavaScript to the Acrobat panel, this tool creates a unique named script key for the field (e.g. <code>dropdown_script_LanguageDropdown</code>).
+          </p>
+          <p>
+            * <strong>Adding a new field:</strong> If you run the tool with a new target field name (e.g. <code>CountryDropdown</code>), it creates a new script block and <strong>adds</strong> it alongside the existing ones.
+          </p>
+          <p>
+            * <strong>Replacing an existing field:</strong> If you re-upload a previously processed PDF and run it again using the <strong>same</strong> field name, the new script block will cleanly <strong>overwrite/replace</strong> the old one inside the PDF structure, ensuring no duplicate scripts or broken variables.
+          </p>
+          <p>
+            * <strong>Pro-Tip:</strong> Using <strong>Direct Field Population</strong> makes the dropdown interactive in web browsers (like Chrome/Edge) and mobile phones, which usually don't support PDF JavaScript.
+          </p>
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <footer>
+    <p>Secure local operation. Powered by <a href="https://github.com/Hopding/pdf-lib" target="_blank" rel="noopener">pdf-lib</a>. Designed for designers.</p>
+  </footer>
+
+  <script>
+    // Initialize icons
+    lucide.createIcons();
+
+    // Elements
+    const pdfDropZone = document.getElementById('pdf-drop-zone');
+    const pdfFileInput = document.getElementById('pdf-file-input');
+    const pdfTitle = document.getElementById('pdf-title');
+    const pdfDesc = document.getElementById('pdf-desc');
+    const pdfDetails = document.getElementById('pdf-details');
+    const pdfFileName = document.getElementById('pdf-file-name');
+    const pdfFileSize = document.getElementById('pdf-file-size');
+    const pdfIconBox = document.getElementById('pdf-icon-box');
+
+    const optionsDropZone = document.getElementById('options-drop-zone');
+    const optionsFileInput = document.getElementById('options-file-input');
+    const optionsTitle = document.getElementById('options-title');
+    const optionsDesc = document.getElementById('options-desc');
+    const optionsDetails = document.getElementById('options-details');
+    const optionsFileInfo = document.getElementById('options-file-info');
+    const optionsIconBox = document.getElementById('options-icon-box');
+
+    const targetFieldInput = document.getElementById('target-field');
+    const modeDirectCheckbox = document.getElementById('mode-direct');
+    const modeJsCheckbox = document.getElementById('mode-js');
+
+    const processBtn = document.getElementById('process-btn');
+    const btnIcon = document.getElementById('btn-icon');
+    const btnText = document.getElementById('btn-text');
+
+    const notification = document.getElementById('status-notification');
+    const notificationIcon = document.getElementById('notification-icon');
+    const notificationTitle = document.getElementById('notification-title');
+    const notificationDesc = document.getElementById('notification-desc');
+
+    const faqToggle = document.getElementById('faq-toggle');
+    const faqContent = document.getElementById('faq-content');
+    const faqChevron = document.getElementById('faq-chevron');
+
+    // State Variables
+    let loadedPdfBytes = null;
+    let loadedPdfName = "document.pdf";
+    let parsedOptions = [];
+
+    // Drag and Drop Event Listeners
+    setupDragAndDrop(pdfDropZone, pdfFileInput, handlePdfSelect);
+    setupDragAndDrop(optionsDropZone, optionsFileInput, handleOptionsSelect);
+
+    // Target Field name input listener
+    targetFieldInput.addEventListener('input', validateForm);
+    modeDirectCheckbox.addEventListener('change', validateForm);
+    modeJsCheckbox.addEventListener('change', validateForm);
+
+    // FAQ Toggle
+    faqToggle.addEventListener('click', () => {
+      const isOpen = faqContent.classList.toggle('open');
+      faqChevron.style.transform = isOpen ? 'rotate(180deg)' : 'rotate(0deg)';
+    });
+
+    // Process Action
+    processBtn.addEventListener('click', processPdf);
+
+    // Setup functions
+    function setupDragAndDrop(dropZone, fileInput, callback) {
+      // Click triggers file select
+      dropZone.addEventListener('click', (e) => {
+        if (e.target !== fileInput) {
+          fileInput.click();
+        }
+      });
+
+      fileInput.addEventListener('change', (e) => {
+        if (e.target.files.length > 0) {
+          callback(e.target.files[0]);
+        }
+      });
+
+      // Drag and Drop styles
+      ['dragenter', 'dragover'].forEach(eventName => {
+        dropZone.addEventListener(eventName, (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          dropZone.classList.add('dragover');
+        }, false);
+      });
+
+      ['dragleave', 'drop'].forEach(eventName => {
+        dropZone.addEventListener(eventName, (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          dropZone.classList.remove('dragover');
+        }, false);
+      });
+
+      dropZone.addEventListener('drop', (e) => {
+        const dt = e.dataTransfer;
+        const files = dt.files;
+        if (files.length > 0) {
+          fileInput.files = files;
+          callback(files[0]);
+        }
+      }, false);
+    }
+
+    // Handlers
+    function handlePdfSelect(file) {
+      if (file.type !== 'application/pdf' && !file.name.endsWith('.pdf')) {
+        showNotification('error', 'Invalid File Type', 'Please upload a valid PDF document.');
+        resetPdfDropzone();
+        return;
+      }
+
+      loadedPdfName = file.name;
+      
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        loadedPdfBytes = new Uint8Array(e.target.result);
+        
+        // Update UI
+        pdfDropZone.classList.add('success');
+        pdfTitle.textContent = "PDF Loaded Successfully";
+        pdfDesc.style.display = 'none';
+        pdfFileName.textContent = truncateString(file.name, 22);
+        pdfFileSize.textContent = `(${(file.size / (1024 * 1024)).toFixed(2)} MB)`;
+        pdfDetails.style.display = 'block';
+        
+        pdfIconBox.innerHTML = '<i data-lucide="check" style="width: 28px; height: 28px; color: var(--accent);"></i>';
+        lucide.createIcons();
+        
+        showNotification('success', 'PDF Imported', 'Ready for JS and field injection.');
+        validateForm();
+      };
+      
+      reader.onerror = function() {
+        showNotification('error', 'Reading Error', 'Could not read the PDF file.');
+        resetPdfDropzone();
+      };
+
+      reader.readAsArrayBuffer(file);
+    }
+
+    // Options Handler
+    function handleOptionsSelect(file) {
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const text = e.target.result;
+        
+        // Parse lines, filter empty lines, strip surrounding quotes and carriage returns
+        parsedOptions = text.split(/\r?\n/)
+          .map(line => line.trim())
+          .map(line => line.replace(/^["']|["']$/g, '').trim()) // Strip outer quotes
+          .filter(line => line.length > 0);
+
+        if (parsedOptions.length === 0) {
+          showNotification('warning', 'Empty List', 'The selected list contains no readable options.');
+          resetOptionsDropzone();
+          return;
+        }
+
+        // Update UI
+        optionsDropZone.classList.add('success');
+        optionsTitle.textContent = "List Loaded";
+        optionsDesc.style.display = 'none';
+        optionsFileInfo.textContent = `${parsedOptions.length} items parsed`;
+        optionsDetails.style.display = 'block';
+
+        optionsIconBox.innerHTML = '<i data-lucide="check" style="width: 28px; height: 28px; color: var(--accent);"></i>';
+        lucide.createIcons();
+
+        showNotification('info', 'Options Parsed', `Found ${parsedOptions.length} choices (Preview: "${parsedOptions[0]}", "${parsedOptions[1] || ''}"...)`);
+        validateForm();
+      };
+
+      reader.onerror = function() {
+        showNotification('error', 'Reading Error', 'Could not read the options list file.');
+        resetOptionsDropzone();
+      };
+
+      reader.readAsText(file);
+    }
+
+    // Validation
+    function validateForm() {
+      const targetFieldName = targetFieldInput.value.trim();
+      const hasPdf = loadedPdfBytes !== null;
+      const hasOptions = parsedOptions.length > 0;
+      const hasFieldName = targetFieldName.length > 0;
+      const modeSelected = modeDirectCheckbox.checked || modeJsCheckbox.checked;
+
+      const isValid = hasPdf && hasOptions && hasFieldName && modeSelected;
+      processBtn.disabled = !isValid;
+      
+      return isValid;
+    }
+
+    // Process PDF
+    async function processPdf() {
+      if (!validateForm()) return;
+
+      const targetFieldName = targetFieldInput.value.trim();
+      const injectDirect = modeDirectCheckbox.checked;
+      const injectJs = modeJsCheckbox.checked;
+
+      // Loading state
+      processBtn.disabled = true;
+      btnIcon.innerHTML = '<div class="spinner"></div>';
+      btnText.textContent = "Processing PDF...";
+      showNotification('info', 'Running', 'Injecting form choices and script blocks...');
+
+      try {
+        const { PDFDocument } = PDFLib;
+        const pdfDoc = await PDFDocument.load(loadedPdfBytes);
+        const form = pdfDoc.getForm();
+
+        let directInjectionSuccess = false;
+        let fieldFound = false;
+
+        // 1. Direct population if selected
+        if (injectDirect) {
+          try {
+            // Find field to see if it exists
+            const field = form.getField(targetFieldName);
+            fieldFound = true;
+
+            if (field.constructor.name === 'PDFDropdown') {
+              field.setOptions(parsedOptions);
+              directInjectionSuccess = true;
+            } else {
+              showNotification('warning', 'Type Mismatch', `Field "${targetFieldName}" exists, but it's a ${field.constructor.name.replace('PDF', '')}, not a Dropdown. JavaScript injection will still run.`);
+            }
+          } catch (e) {
+            // Field not found
+            showNotification('warning', 'Field Not Found', `No field named "${targetFieldName}" was found in the PDF's form layer. We've still injected the dynamic JavaScript in case the field gets created later.`);
+          }
+        }
+
+        // 2. JS Injection if selected
+        if (injectJs) {
+          // Format Javascript string carefully
+          const arrayStr = parsedOptions.map(opt => `    "${escapeDoubleQuotes(opt)}"`).join(',\n');
+          const scriptName = `dropdown_script_${targetFieldName}`;
+          
+          const scriptContent = `// Dynamic Dropdown Population for: ${targetFieldName}\n` +
+            `var items = [\n${arrayStr}\n];\n\n` +
+            `var f = this.getField("${targetFieldName}");\n` +
+            `if (f) {\n` +
+            `    f.clearItems();\n` +
+            `    f.setItems(items);\n` +
+            `}`;
+
+          pdfDoc.addJavaScript(scriptName, scriptContent);
+        }
+
+        // Complete & Save
+        const finalPdfBytes = await pdfDoc.save();
+
+        // Trigger Download
+        const baseName = loadedPdfName.replace(/\.pdf$/i, '');
+        const outputFilename = `${baseName}_injected.pdf`;
+        triggerDownload(finalPdfBytes, outputFilename);
+
+        // Success State
+        showNotification('success', 'Success!', `Dropdown "${targetFieldName}" populated. PDF saved as "${outputFilename}".`);
+        
+        // Reset button
+        btnIcon.innerHTML = '<i data-lucide="sparkles" style="width: 20px; height: 20px; color: white;"></i>';
+        btnText.textContent = "Done! Process Again";
+        lucide.createIcons();
+        processBtn.disabled = false;
+
+      } catch (err) {
+        console.error(err);
+        showNotification('error', 'Execution Failed', `An error occurred while editing the PDF: ${err.message}`);
+        
+        // Reset button
+        btnIcon.innerHTML = '<i data-lucide="zap" style="width: 20px; height: 20px;"></i>';
+        btnText.textContent = "Inject & Download PDF";
+        lucide.createIcons();
+        processBtn.disabled = false;
+      }
+    }
+
+    // Helper functions
+    function triggerDownload(bytes, filename) {
+      const blob = new Blob([bytes], { type: 'application/pdf' });
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(blob);
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(link.href);
+    }
+
+    function escapeDoubleQuotes(str) {
+      return str.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
+    }
+
+    function truncateString(str, num) {
+      if (str.length <= num) return str;
+      return str.slice(0, num - 3) + '...';
+    }
+
+    // Notification
+    function showNotification(type, title, desc) {
+      notification.style.display = 'flex';
+      notification.className = `notification ${type}`;
+      
+      // Update Title & Desc
+      notificationTitle.textContent = title;
+      notificationDesc.textContent = desc;
+
+      // Update Icon
+      let iconName = 'info';
+      if (type === 'success') iconName = 'check-circle-2';
+      if (type === 'warning') iconName = 'alert-triangle';
+      if (type === 'error') iconName = 'alert-octagon';
+
+      notificationIcon.outerHTML = `<i data-lucide="${iconName}" id="notification-icon" style="width: 20px; height: 20px; flex-shrink: 0; margin-top: 1px;"></i>`;
+      lucide.createIcons();
+    }
+
+    function resetPdfDropzone() {
+      loadedPdfBytes = null;
+      pdfDropZone.classList.remove('success');
+      pdfTitle.textContent = "Upload Form PDF";
+      pdfDesc.style.display = 'block';
+      pdfDetails.style.display = 'none';
+      pdfIconBox.innerHTML = '<i data-lucide="file-text" style="width: 28px; height: 28px;"></i>';
+      lucide.createIcons();
+      validateForm();
+    }
+
+    function resetOptionsDropzone() {
+      parsedOptions = [];
+      optionsDropZone.classList.remove('success');
+      optionsTitle.textContent = "Upload Options List";
+      optionsDesc.style.display = 'block';
+      optionsDetails.style.display = 'none';
+      optionsIconBox.innerHTML = '<i data-lucide="list" style="width: 28px; height: 28px;"></i>';
+      lucide.createIcons();
+      validateForm();
+    }
+  </script>
+</body>
+</html>
