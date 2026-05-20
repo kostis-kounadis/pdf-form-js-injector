@@ -330,7 +330,7 @@
       background: rgba(255, 255, 255, 0.03);
       border: 1px solid rgba(255, 255, 255, 0.08);
       border-radius: 12px;
-      padding: 1rem 1rem 1rem 2.8rem;
+      padding: 1rem 3rem 1rem 2.8rem;
       font-family: inherit;
       color: var(--text-main);
       font-size: 1rem;
@@ -346,6 +346,96 @@
 
     .text-input:focus + i {
       color: var(--primary);
+    }
+
+    .dropdown-arrow-btn {
+      position: absolute;
+      right: 0.8rem;
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0.4rem;
+      border-radius: 6px;
+      transition: all var(--transition-speed) ease;
+      z-index: 5;
+    }
+
+    .dropdown-arrow-btn:hover {
+      color: var(--text-main);
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .custom-dropdown-menu {
+      position: absolute;
+      top: 100%;
+      left: 0;
+      width: 100%;
+      max-height: 200px;
+      overflow-y: auto;
+      background: rgba(20, 20, 35, 0.98);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 12px;
+      margin-top: 0.5rem;
+      z-index: 100;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+      opacity: 0;
+      transform: translateY(-10px);
+      transition: opacity var(--transition-speed) ease, transform var(--transition-speed) ease;
+      pointer-events: none;
+    }
+
+    .custom-dropdown-menu.show {
+      opacity: 1;
+      transform: translateY(0);
+      pointer-events: auto;
+    }
+
+    .custom-dropdown-item {
+      padding: 0.8rem 1.2rem;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-size: 0.95rem;
+      transition: all var(--transition-speed) ease;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.03);
+    }
+
+    .custom-dropdown-item:last-child {
+      border-bottom: none;
+    }
+
+    .custom-dropdown-item:hover {
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text-main);
+    }
+
+    .custom-dropdown-item.selected {
+      background: rgba(79, 70, 229, 0.2);
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    /* Scrollbar style for custom dropdown */
+    .custom-dropdown-menu::-webkit-scrollbar {
+      width: 6px;
+    }
+    .custom-dropdown-menu::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .custom-dropdown-menu::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.15);
+      border-radius: 10px;
+    }
+    .custom-dropdown-menu::-webkit-scrollbar-thumb:hover {
+      background: rgba(255, 255, 255, 0.3);
     }
 
     /* Injection Mode Toggles */
@@ -783,9 +873,12 @@
           <span>(Matches your field name in InDesign or Acrobat exactly)</span>
         </label>
         <div class="input-wrapper">
-          <input type="text" id="target-field" class="text-input" placeholder="e.g. LanguageDropdown" autocomplete="off" list="detected-fields-list">
+          <input type="text" id="target-field" class="text-input" placeholder="Type or Select Field e.g. CountryDropdown" autocomplete="off">
           <i data-lucide="fingerprint" style="width: 18px; height: 18px;"></i>
-          <datalist id="detected-fields-list"></datalist>
+          <button type="button" id="dropdown-toggle" class="dropdown-arrow-btn" style="display: none;" title="Show detected fields">
+            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="pointer-events: none;"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+          <div id="custom-dropdown-list" class="custom-dropdown-menu"></div>
         </div>
       </div>
 
@@ -946,6 +1039,8 @@
     const optionsIconBox = document.getElementById('options-icon-box');
 
     const targetFieldInput = document.getElementById('target-field');
+    const dropdownToggleBtn = document.getElementById('dropdown-toggle');
+    const customDropdownList = document.getElementById('custom-dropdown-list');
     const modeDirectCheckbox = document.getElementById('mode-direct');
     const modeJsCheckbox = document.getElementById('mode-js');
 
@@ -1010,6 +1105,46 @@
     targetFieldInput.addEventListener('input', validateForm);
     modeDirectCheckbox.addEventListener('change', validateForm);
     modeJsCheckbox.addEventListener('change', validateForm);
+
+    // Custom Dropdown Event Listeners
+    if (dropdownToggleBtn && customDropdownList && targetFieldInput) {
+      dropdownToggleBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        customDropdownList.classList.toggle('show');
+      });
+
+      targetFieldInput.addEventListener('focus', () => {
+        if (customDropdownList.children.length > 0) {
+          customDropdownList.classList.add('show');
+        }
+      });
+
+      targetFieldInput.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (customDropdownList.children.length > 0) {
+          customDropdownList.classList.add('show');
+        }
+      });
+
+      targetFieldInput.addEventListener('input', () => {
+        const val = targetFieldInput.value.trim();
+        Array.from(customDropdownList.children).forEach(child => {
+          if (child.textContent === val) {
+            child.classList.add('selected');
+          } else {
+            child.classList.remove('selected');
+          }
+        });
+      });
+
+      document.addEventListener('click', (e) => {
+        if (!targetFieldInput.contains(e.target) && 
+            !dropdownToggleBtn.contains(e.target) && 
+            !customDropdownList.contains(e.target)) {
+          customDropdownList.classList.remove('show');
+        }
+      });
+    }
 
     // FAQ Toggle
     faqToggle.addEventListener('click', () => {
@@ -1098,9 +1233,14 @@
       reader.onload = async function(e) {
         loadedPdfBytes = new Uint8Array(e.target.result);
         
-        // Clear old datalist options
-        const datalist = document.getElementById('detected-fields-list');
-        if (datalist) datalist.innerHTML = '';
+        // Clear old custom dropdown items
+        if (customDropdownList) {
+          customDropdownList.innerHTML = '';
+          customDropdownList.classList.remove('show');
+        }
+        if (dropdownToggleBtn) {
+          dropdownToggleBtn.style.display = 'none';
+        }
         
         logToConsole(`PDF file loaded into memory. Detecting dropdown menus...`, "info");
         
@@ -1131,22 +1271,40 @@
           logToConsole(`Failed to parse PDF fields on upload: ${err.message}`, "warning");
         }
 
-        // Populate Datalist
+        // Populate Custom Dropdown List
         if (dropdownNames.length > 0) {
           dropdownNames.forEach(name => {
-            const option = document.createElement('option');
-            option.value = name;
-            datalist.appendChild(option);
+            const item = document.createElement('div');
+            item.className = 'custom-dropdown-item';
+            
+            // Check if the current value matches the item name
+            const currentVal = targetFieldInput ? targetFieldInput.value.trim() : '';
+            if (currentVal === name) {
+              item.className += ' selected';
+            }
+            
+            item.textContent = name;
+            item.addEventListener('click', (e) => {
+              e.stopPropagation();
+              if (targetFieldInput) {
+                targetFieldInput.value = name;
+                targetFieldInput.dispatchEvent(new Event('input', { bubbles: true }));
+              }
+              // Mark selected
+              Array.from(customDropdownList.children).forEach(c => c.classList.remove('selected'));
+              item.classList.add('selected');
+              // Close menu
+              customDropdownList.classList.remove('show');
+              validateForm();
+            });
+            customDropdownList.appendChild(item);
           });
           
-          // Auto-select the first one if the input is currently empty or contains the default placeholder
-          const currentVal = targetFieldInput ? targetFieldInput.value.trim() : '';
-          if (targetFieldInput && (!currentVal || currentVal === 'LanguageDropdown')) {
-            targetFieldInput.value = dropdownNames[0];
-            logToConsole(`Auto-selected first detected dropdown field: "${dropdownNames[0]}"`, "success");
+          if (dropdownToggleBtn) {
+            dropdownToggleBtn.style.display = 'flex';
           }
           
-          showNotification('success', 'PDF Loaded Successfully', `Detected ${dropdownNames.length} dropdown(s): ${dropdownNames.join(', ')}. Select one or type custom.`);
+          showNotification('success', 'PDF Loaded Successfully', `Detected ${dropdownNames.length} dropdown(s). Click target input or arrow to select.`);
         } else {
           showNotification('success', 'PDF Loaded Successfully', 'Ready for JS and field injection (No dropdown fields detected).');
         }
