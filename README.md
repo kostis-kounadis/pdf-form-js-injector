@@ -1,6 +1,12 @@
-# PDF Form JavaScript Injector & Dropdown Populator
+# ⚠️ CAUTION: HIGHLY EXPERIMENTAL, POTENTIALLY BROKEN & USELESS TEST PROJECT ⚠️
 
-A premium, client-side Single-Page Application (SPA) designed to help graphic designers easily populate PDF form dropdown lists and inject Adobe Acrobat Document-level JavaScript.
+> [!WARNING]
+> **THIS IS A HIGHLY EXPERIMENTAL AND POTENTIALLY BROKEN TEST PROJECT.**
+> It is created solely for experimental, proof-of-concept, and sandbox testing purposes. It may not work as expected, could be entirely useless for your specific production workflow, and comes with absolutely no warranty or guarantee of reliability. Use at your own risk!
+
+---
+
+# PDF Form JavaScript Injector & Dropdown Populator
 
 ## Features
 
