@@ -612,6 +612,86 @@
       from { opacity: 0; transform: translateY(-10px); }
       to { opacity: 1; transform: translateY(0); }
     }
+
+    /* Debug Console Styling */
+    .debug-console-container {
+      display: none;
+      background: rgba(0, 0, 0, 0.4);
+      border: 1px solid var(--card-border);
+      border-radius: 16px;
+      padding: 1.25rem;
+      font-family: 'Outfit', sans-serif;
+      margin-top: 1.5rem;
+      animation: fadeIn 0.4s ease forwards;
+    }
+
+    .debug-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 0.75rem;
+    }
+
+    .debug-title {
+      font-weight: 700;
+      font-size: 0.95rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      color: #fff;
+    }
+
+    .debug-actions {
+      display: flex;
+      gap: 0.5rem;
+    }
+
+    .debug-btn {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      color: var(--text-muted);
+      padding: 0.35rem 0.75rem;
+      border-radius: 8px;
+      font-size: 0.75rem;
+      cursor: pointer;
+      font-weight: 600;
+      transition: all 0.2s ease;
+    }
+
+    .debug-btn:hover {
+      background: rgba(255, 255, 255, 0.12);
+      color: var(--text-main);
+      border-color: rgba(255, 255, 255, 0.25);
+    }
+
+    .debug-terminal {
+      background: rgba(5, 5, 10, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 10px;
+      padding: 1rem;
+      font-family: 'Courier New', Courier, monospace;
+      font-size: 0.8rem;
+      max-height: 250px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+      white-space: pre-wrap;
+      word-break: break-all;
+      box-shadow: inset 0 2px 8px rgba(0,0,0,0.5);
+    }
+
+    .log-line {
+      line-height: 1.4;
+      border-left: 2px solid transparent;
+      padding-left: 0.5rem;
+      text-align: left;
+    }
+    
+    .log-info { border-color: var(--secondary); }
+    .log-success { border-color: var(--accent); }
+    .log-warning { border-color: var(--warning); }
+    .log-error { border-color: var(--error); }
   </style>
 </head>
 <body>
@@ -744,6 +824,23 @@
         <span id="btn-text">Inject & Download PDF</span>
       </button>
 
+      <!-- Live Debug Console -->
+      <div id="debug-console-container" class="debug-console-container">
+        <div class="debug-header">
+          <div class="debug-title">
+            <i data-lucide="terminal" style="width: 16px; height: 16px; color: var(--secondary);"></i>
+            <span>Live Execution Logs</span>
+          </div>
+          <div class="debug-actions">
+            <button id="clear-debug-btn" class="debug-btn">Clear</button>
+            <button id="copy-debug-btn" class="debug-btn">Copy Logs</button>
+          </div>
+        </div>
+        <div id="debug-terminal" class="debug-terminal">
+          <div class="log-line log-info"><span style="color: rgba(255,255,255,0.3); margin-right: 0.5rem;">[System]</span> Ready to process...</div>
+        </div>
+      </div>
+
       <!-- FAQ Section -->
       <div class="faq-container">
         <div class="faq-toggle" id="faq-toggle">
@@ -863,6 +960,42 @@
     const faqContent = document.getElementById('faq-content');
     const faqChevron = document.getElementById('faq-chevron');
 
+    // Debug Console Elements
+    const debugConsoleContainer = document.getElementById('debug-console-container');
+    const debugTerminal = document.getElementById('debug-terminal');
+    const clearDebugBtn = document.getElementById('clear-debug-btn');
+    const copyDebugBtn = document.getElementById('copy-debug-btn');
+
+    // Logging helper
+    function logToConsole(msg, type = 'info') {
+      console.log(`[${type.toUpperCase()}] ${msg}`);
+      if (!debugTerminal) return;
+      
+      const time = new Date().toLocaleTimeString();
+      const line = document.createElement('div');
+      line.className = `log-line log-${type}`;
+      
+      let color = 'var(--text-muted)';
+      if (type === 'success') color = 'var(--accent)';
+      if (type === 'warning') color = 'var(--warning)';
+      if (type === 'error') color = 'var(--error)';
+      if (type === 'info') color = 'var(--secondary)';
+      
+      line.innerHTML = `<span style="color: rgba(255,255,255,0.3); margin-right: 0.5rem;">[${time}]</span><span style="color: ${color}; font-weight: 500;">[${type.toUpperCase()}]</span> <span style="color: var(--text-main);">${escapeHtml(msg)}</span>`;
+      
+      debugTerminal.appendChild(line);
+      debugTerminal.scrollTop = debugTerminal.scrollHeight;
+      
+      // Auto-show logs container
+      if (debugConsoleContainer) {
+        debugConsoleContainer.style.display = 'block';
+      }
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
     // State Variables
     let loadedPdfBytes = null;
     let loadedPdfName = "document.pdf";
@@ -885,6 +1018,28 @@
 
     // Process Action
     processBtn.addEventListener('click', processPdf);
+
+    // Debug Console Actions
+    if (clearDebugBtn) {
+      clearDebugBtn.addEventListener('click', () => {
+        if (debugTerminal) {
+          debugTerminal.innerHTML = '<div class="log-line log-info"><span style="color: rgba(255,255,255,0.3); margin-right: 0.5rem;">[System]</span> Logs cleared. Ready to process...</div>';
+        }
+      });
+    }
+
+    if (copyDebugBtn) {
+      copyDebugBtn.addEventListener('click', () => {
+        if (!debugTerminal) return;
+        const text = debugTerminal.innerText;
+        navigator.clipboard.writeText(text)
+          .then(() => {
+            copyDebugBtn.textContent = "Copied!";
+            setTimeout(() => copyDebugBtn.textContent = "Copy Logs", 2000);
+          })
+          .catch(err => console.error("Failed to copy logs:", err));
+      });
+    }
 
     // Setup functions
     function setupDragAndDrop(dropZone, fileInput, callback) {
@@ -1026,6 +1181,15 @@
       const injectDirect = modeDirectCheckbox.checked;
       const injectJs = modeJsCheckbox.checked;
 
+      // Reset logs
+      if (debugTerminal) {
+        debugTerminal.innerHTML = '';
+      }
+      logToConsole("Process started by user click.", "info");
+      logToConsole(`Target field: "${targetFieldName}"`, "info");
+      logToConsole(`Direct injection: ${injectDirect ? "ENABLED" : "DISABLED"}`, "info");
+      logToConsole(`Acrobat JS injection: ${injectJs ? "ENABLED" : "DISABLED"}`, "info");
+
       // Loading state
       processBtn.disabled = true;
       btnIcon.innerHTML = '<div class="spinner"></div>';
@@ -1033,36 +1197,59 @@
       showNotification('info', 'Running', 'Injecting form choices and script blocks...');
 
       try {
+        logToConsole("Checking PDF-Lib availability...", "info");
+        if (typeof PDFLib === 'undefined') {
+          throw new Error("PDF-Lib dependency is not loaded! Cannot continue.");
+        }
         const { PDFDocument, PDFDropdown } = PDFLib;
+        logToConsole("PDF-Lib is active. Instantiating classes.", "info");
+
+        if (!loadedPdfBytes || loadedPdfBytes.length === 0) {
+          throw new Error("No PDF bytes loaded or PDF is empty.");
+        }
+        logToConsole(`PDF file ready: ${loadedPdfName} (${loadedPdfBytes.length} bytes)`, "info");
+
+        logToConsole("Loading PDF document into PDF-Lib parser (Step 1 of 5)...", "info");
         const pdfDoc = await PDFDocument.load(loadedPdfBytes);
+        logToConsole("PDF document loaded and parsed successfully!", "success");
+
+        logToConsole("Accessing form fields layer (Step 2 of 5)...", "info");
         const form = pdfDoc.getForm();
+        logToConsole("Form layer parsed successfully.", "success");
 
         let directInjectionSuccess = false;
         let fieldFound = false;
 
         // 1. Direct population if selected
         if (injectDirect) {
+          logToConsole(`Searching for target field "${targetFieldName}" for direct population (Step 3 of 5)...`, "info");
           try {
-            // Find field to see if it exists
             const field = form.getField(targetFieldName);
             fieldFound = true;
+            logToConsole(`Found field: name="${field.getName()}", type=${field.constructor ? field.constructor.name : 'Unknown'}`, "success");
 
-            const isDropdown = (field instanceof PDFDropdown) || (field && typeof field.setOptions === 'function');
+            // Duck typing checking for safety against minification name changes
+            const isDropdown = (typeof PDFDropdown !== 'undefined' && field instanceof PDFDropdown) || 
+                               (field && typeof field.setOptions === 'function');
+            
             if (isDropdown) {
+              logToConsole(`Field is a dropdown. Injecting ${parsedOptions.length} option items...`, "info");
               field.setOptions(parsedOptions);
               directInjectionSuccess = true;
+              logToConsole("Direct option population successful!", "success");
             } else {
+              logToConsole(`Field exists but is not a Dropdown (cannot call setOptions). Skipped direct population.`, "warning");
               showNotification('warning', 'Type Mismatch', `Field "${targetFieldName}" exists, but it is not a Dropdown/Option list. JavaScript injection will still run.`);
             }
           } catch (e) {
-            // Field not found
+            logToConsole(`Target field "${targetFieldName}" not found in PDF form: ${e.message}`, "warning");
             showNotification('warning', 'Field Not Found', `No field named "${targetFieldName}" was found in the PDF's form layer. We've still injected the dynamic JavaScript in case the field gets created later.`);
           }
         }
 
         // 2. JS Injection if selected
         if (injectJs) {
-          // Format Javascript string carefully
+          logToConsole(`Preparing Acrobat Document-level JavaScript script block (Step 4 of 5)...`, "info");
           const arrayStr = parsedOptions.map(opt => `    "${escapeDoubleQuotes(opt)}"`).join(',\n');
           const scriptName = `dropdown_script_${targetFieldName}`;
           
@@ -1074,16 +1261,27 @@
             `    f.setItems(items);\n` +
             `}`;
 
+          logToConsole(`Adding JavaScript panel script: "${scriptName}" (${scriptContent.length} chars)...`, "info");
+          
+          if (typeof pdfDoc.addJavaScript !== 'function') {
+            throw new Error("pdfDoc.addJavaScript is not a function! Check your PDF-Lib version.");
+          }
+          
           pdfDoc.addJavaScript(scriptName, scriptContent);
+          logToConsole("Acrobat JavaScript panel injection successful!", "success");
         }
 
         // Complete & Save
+        logToConsole("Compiling modified PDF and writing bytes (Step 5 of 5)...", "info");
         const finalPdfBytes = await pdfDoc.save();
+        logToConsole(`PDF saved successfully. Output size: ${finalPdfBytes.length} bytes.`, "success");
 
         // Trigger Download
         const baseName = loadedPdfName.replace(/\.pdf$/i, '');
         const outputFilename = `${baseName}_injected.pdf`;
+        logToConsole(`Triggering browser file download: "${outputFilename}"...`, "info");
         triggerDownload(finalPdfBytes, outputFilename);
+        logToConsole("Browser download successfully initiated!", "success");
 
         // Success State
         if (injectDirect && !directInjectionSuccess) {
@@ -1104,16 +1302,16 @@
         btnText.textContent = "Done! Process Again";
         initIcons();
         processBtn.disabled = false;
+        
+        logToConsole("Process completed successfully!", "success");
 
       } catch (err) {
-        console.error(err);
-        showNotification('error', 'Execution Failed', `An error occurred while editing the PDF: ${err.message}`);
-        
-        // Reset button
-        btnIcon.innerHTML = '<i data-lucide="zap" style="width: 20px; height: 20px;"></i>';
-        btnText.textContent = "Inject & Download PDF";
-        initIcons();
-        processBtn.disabled = false;
+        logToConsole(`FATAL ERROR during processing: ${err.message}`, "error");
+        if (err.stack) {
+          logToConsole(err.stack, "error");
+        }
+        console.error("Error in processPdf:", err);
+        handleGlobalError(err, "during PDF processing inside processPdf()");
       }
     }
 
