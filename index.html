@@ -9,11 +9,21 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
   
-  <!-- PDF-Lib CDN -->
-  <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+  <!-- PDF-Lib -->
+  <script src="pdf-lib.min.js"></script>
+  <script>
+    if (typeof PDFLib === 'undefined') {
+      document.write('<script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"><\/script>');
+    }
+  </script>
 
   <!-- Lucide Icons -->
-  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="lucide.min.js"></script>
+  <script>
+    if (typeof lucide === 'undefined') {
+      document.write('<script src="https://unpkg.com/lucide@1.16.0/dist/umd/lucide.min.js"><\/script>');
+    }
+  </script>
 
   <style>
     :root {
@@ -627,6 +637,23 @@
       <p>Quickly populate interactive PDF dropdown lists and inject Acrobat Document-level JavaScript. Private, local, and instant processing.</p>
     </section>
 
+    <!-- Global Error Banner -->
+    <div id="global-error-banner" style="display: none; background: rgba(239, 68, 68, 0.15); border: 2px solid rgba(239, 68, 68, 0.4); border-radius: 16px; padding: 1.5rem; margin-bottom: 2rem; backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); box-shadow: 0 10px 30px rgba(239, 68, 68, 0.15); animation: fadeIn 0.4s ease forwards;">
+      <div style="display: flex; align-items: flex-start; gap: 0.75rem; color: #fca5a5;">
+        <span style="display: flex; flex-shrink: 0; background: rgba(239, 68, 68, 0.2); padding: 0.5rem; border-radius: 50%;">
+          <i data-lucide="alert-octagon" style="width: 24px; height: 24px; color: #ef4444;"></i>
+        </span>
+        <div style="flex-grow: 1;">
+          <h3 style="font-family: 'Outfit', sans-serif; font-weight: 700; font-size: 1.1rem; margin-bottom: 0.25rem; color: #fff;">Unhandled System Error</h3>
+          <p id="global-error-message" style="font-size: 0.85rem; line-height: 1.5; color: #fecaca; margin-bottom: 0.75rem; word-break: break-all; font-family: monospace; background: rgba(0,0,0,0.3); padding: 0.75rem; border-radius: 8px; white-space: pre-wrap; max-height: 200px; overflow-y: auto; border: 1px solid rgba(255,255,255,0.05);"></p>
+          <div style="display: flex; gap: 0.75rem;">
+            <button onclick="location.reload()" style="background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); color: #fff; padding: 0.4rem 0.8rem; border-radius: 8px; font-size: 0.8rem; cursor: pointer; font-weight: 600; transition: background 0.2s;" onmouseover="this.style.background='rgba(255,255,255,0.15)'" onmouseout="this.style.background='rgba(255,255,255,0.1)'">Reload Page</button>
+            <button id="copy-error-btn" style="background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); color: #fff; padding: 0.4rem 0.8rem; border-radius: 8px; font-size: 0.8rem; cursor: pointer; font-weight: 600; transition: background 0.2s;" onmouseover="this.style.background='rgba(255,255,255,0.15)'" onmouseout="this.style.background='rgba(255,255,255,0.1)'">Copy Technical Details</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <div class="dashboard-card">
       
       <!-- Drag & Drop Grid -->
@@ -702,7 +729,9 @@
 
       <!-- Status Notification -->
       <div class="notification" id="status-notification">
-        <i data-lucide="info" id="notification-icon" style="width: 20px; height: 20px; flex-shrink: 0; margin-top: 1px;"></i>
+        <span id="notification-icon-container" style="display: flex; flex-shrink: 0;">
+          <i data-lucide="info" style="width: 20px; height: 20px; margin-top: 1px;"></i>
+        </span>
         <div class="notification-content">
           <div class="notification-title" id="notification-title">Status Title</div>
           <div id="notification-desc">Status details appear here.</div>
@@ -745,8 +774,60 @@
   </footer>
 
   <script>
-    // Initialize icons
-    lucide.createIcons();
+    // Global Error Handling
+    window.onerror = function(message, source, lineno, colno, error) {
+      handleGlobalError(error || new Error(message), `at ${source}:${lineno}:${colno}`);
+      return false; // Let the default console logging run too
+    };
+
+    window.onunhandledrejection = function(event) {
+      handleGlobalError(event.reason || new Error("Promise rejection"), "in async/promise operation");
+    };
+
+    function handleGlobalError(error, context) {
+      console.error("Global captured error:", error);
+      const banner = document.getElementById('global-error-banner');
+      const msgEl = document.getElementById('global-error-message');
+      const copyBtn = document.getElementById('copy-error-btn');
+      
+      if (banner && msgEl) {
+        msgEl.textContent = `${error.name || 'Error'}: ${error.message}\nContext: ${context || 'Unknown'}\nStack:\n${error.stack || 'No stack trace available'}`;
+        banner.style.display = 'block';
+        banner.scrollIntoView({ behavior: 'smooth' });
+      }
+      
+      if (copyBtn) {
+        copyBtn.onclick = () => {
+          navigator.clipboard.writeText(msgEl.textContent)
+            .then(() => {
+              copyBtn.textContent = "Copied!";
+              setTimeout(() => copyBtn.textContent = "Copy Technical Details", 2000);
+            })
+            .catch(err => console.error("Failed to copy error details:", err));
+        };
+      }
+
+      // Automatically reset processing button to prevent infinite hang
+      const processBtn = document.getElementById('process-btn');
+      const btnIcon = document.getElementById('btn-icon');
+      const btnText = document.getElementById('btn-text');
+      if (processBtn && btnIcon && btnText) {
+        btnIcon.innerHTML = '<i data-lucide="zap" style="width: 20px; height: 20px;"></i>';
+        btnText.textContent = "Inject & Download PDF";
+        processBtn.disabled = false;
+        initIcons();
+      }
+    }
+
+    function initIcons() {
+      if (window.lucide) {
+        try {
+          lucide.createIcons();
+        } catch (e) {
+          console.error("Failed to initialize icons:", e);
+        }
+      }
+    }
 
     // Elements
     const pdfDropZone = document.getElementById('pdf-drop-zone');
@@ -775,7 +856,6 @@
     const btnText = document.getElementById('btn-text');
 
     const notification = document.getElementById('status-notification');
-    const notificationIcon = document.getElementById('notification-icon');
     const notificationTitle = document.getElementById('notification-title');
     const notificationDesc = document.getElementById('notification-desc');
 
@@ -871,7 +951,7 @@
         pdfDetails.style.display = 'block';
         
         pdfIconBox.innerHTML = '<i data-lucide="check" style="width: 28px; height: 28px; color: var(--accent);"></i>';
-        lucide.createIcons();
+        initIcons();
         
         showNotification('success', 'PDF Imported', 'Ready for JS and field injection.');
         validateForm();
@@ -885,7 +965,6 @@
       reader.readAsArrayBuffer(file);
     }
 
-    // Options Handler
     function handleOptionsSelect(file) {
       const reader = new FileReader();
       reader.onload = function(e) {
@@ -911,7 +990,7 @@
         optionsDetails.style.display = 'block';
 
         optionsIconBox.innerHTML = '<i data-lucide="check" style="width: 28px; height: 28px; color: var(--accent);"></i>';
-        lucide.createIcons();
+        initIcons();
 
         showNotification('info', 'Options Parsed', `Found ${parsedOptions.length} choices (Preview: "${parsedOptions[0]}", "${parsedOptions[1] || ''}"...)`);
         validateForm();
@@ -968,11 +1047,12 @@
             const field = form.getField(targetFieldName);
             fieldFound = true;
 
-            if (field instanceof PDFDropdown) {
+            const isDropdown = (field instanceof PDFDropdown) || (field && typeof field.setOptions === 'function');
+            if (isDropdown) {
               field.setOptions(parsedOptions);
               directInjectionSuccess = true;
             } else {
-              showNotification('warning', 'Type Mismatch', `Field "${targetFieldName}" exists, but it is not a Dropdown list. JavaScript injection will still run.`);
+              showNotification('warning', 'Type Mismatch', `Field "${targetFieldName}" exists, but it is not a Dropdown/Option list. JavaScript injection will still run.`);
             }
           } catch (e) {
             // Field not found
@@ -1022,7 +1102,7 @@
         // Reset button
         btnIcon.innerHTML = '<i data-lucide="sparkles" style="width: 20px; height: 20px; color: white;"></i>';
         btnText.textContent = "Done! Process Again";
-        lucide.createIcons();
+        initIcons();
         processBtn.disabled = false;
 
       } catch (err) {
@@ -1032,7 +1112,7 @@
         // Reset button
         btnIcon.innerHTML = '<i data-lucide="zap" style="width: 20px; height: 20px;"></i>';
         btnText.textContent = "Inject & Download PDF";
-        lucide.createIcons();
+        initIcons();
         processBtn.disabled = false;
       }
     }
@@ -1058,8 +1138,9 @@
       return str.slice(0, num - 3) + '...';
     }
 
-    // Notification
     function showNotification(type, title, desc) {
+      if (!notification || !notificationTitle || !notificationDesc) return;
+
       notification.style.display = 'flex';
       notification.className = `notification ${type}`;
       
@@ -1073,8 +1154,11 @@
       if (type === 'warning') iconName = 'alert-triangle';
       if (type === 'error') iconName = 'alert-octagon';
 
-      notificationIcon.outerHTML = `<i data-lucide="${iconName}" id="notification-icon" style="width: 20px; height: 20px; flex-shrink: 0; margin-top: 1px;"></i>`;
-      lucide.createIcons();
+      const container = document.getElementById('notification-icon-container');
+      if (container) {
+        container.innerHTML = `<i data-lucide="${iconName}" style="width: 20px; height: 20px; margin-top: 1px;"></i>`;
+      }
+      initIcons();
     }
 
     function resetPdfDropzone() {
@@ -1084,7 +1168,7 @@
       pdfDesc.style.display = 'block';
       pdfDetails.style.display = 'none';
       pdfIconBox.innerHTML = '<i data-lucide="file-text" style="width: 28px; height: 28px;"></i>';
-      lucide.createIcons();
+      initIcons();
       validateForm();
     }
 
@@ -1095,9 +1179,24 @@
       optionsDesc.style.display = 'block';
       optionsDetails.style.display = 'none';
       optionsIconBox.innerHTML = '<i data-lucide="list" style="width: 28px; height: 28px;"></i>';
-      lucide.createIcons();
+      initIcons();
       validateForm();
     }
+
+    // App initialization on DOM load
+    window.addEventListener('load', () => {
+      // Check if PDFLib is loaded
+      if (typeof PDFLib === 'undefined') {
+        showNotification('error', 'Dependency Error', 'The PDF-Lib library failed to load. Please check your internet connection or firewall settings.');
+        // Disable form controls
+        pdfDropZone.style.pointerEvents = 'none';
+        optionsDropZone.style.pointerEvents = 'none';
+        targetFieldInput.disabled = true;
+        processBtn.disabled = true;
+      }
+      
+      initIcons();
+    });
   </script>
 </body>
 </html>

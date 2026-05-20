@@ -10,3 +10,7 @@ package.json
 package-lock.json
 *.py
 .DS_Store
+
+# Do not ignore local frontend libraries
+!pdf-lib.min.js
+!lucide.min.js
