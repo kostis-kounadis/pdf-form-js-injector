@@ -783,8 +783,9 @@
           <span>(Matches your field name in InDesign or Acrobat exactly)</span>
         </label>
         <div class="input-wrapper">
-          <input type="text" id="target-field" class="text-input" placeholder="e.g. LanguageDropdown" autocomplete="off">
+          <input type="text" id="target-field" class="text-input" placeholder="e.g. LanguageDropdown" autocomplete="off" list="detected-fields-list">
           <i data-lucide="fingerprint" style="width: 18px; height: 18px;"></i>
+          <datalist id="detected-fields-list"></datalist>
         </div>
       </div>
 
@@ -1094,8 +1095,61 @@
       loadedPdfName = file.name;
       
       const reader = new FileReader();
-      reader.onload = function(e) {
+      reader.onload = async function(e) {
         loadedPdfBytes = new Uint8Array(e.target.result);
+        
+        // Clear old datalist options
+        const datalist = document.getElementById('detected-fields-list');
+        if (datalist) datalist.innerHTML = '';
+        
+        logToConsole(`PDF file loaded into memory. Detecting dropdown menus...`, "info");
+        
+        let dropdownNames = [];
+        try {
+          if (typeof PDFLib !== 'undefined') {
+            const { PDFDocument, PDFDropdown } = PDFLib;
+            const pdfDoc = await PDFDocument.load(loadedPdfBytes);
+            const form = pdfDoc.getForm();
+            const fields = form.getFields();
+            
+            fields.forEach(field => {
+              const isDropdown = (typeof PDFDropdown !== 'undefined' && field instanceof PDFDropdown) || 
+                                 (field && typeof field.setOptions === 'function');
+              if (isDropdown) {
+                dropdownNames.push(field.getName());
+              }
+            });
+            
+            logToConsole(`Detected ${dropdownNames.length} dropdown field(s) in PDF.`, "success");
+            if (dropdownNames.length > 0) {
+              logToConsole(`Dropdown fields: [${dropdownNames.join(', ')}]`, "info");
+            }
+          } else {
+            logToConsole(`PDF-Lib not available yet. Skipping field auto-detection.`, "warning");
+          }
+        } catch (err) {
+          logToConsole(`Failed to parse PDF fields on upload: ${err.message}`, "warning");
+        }
+
+        // Populate Datalist
+        if (dropdownNames.length > 0) {
+          dropdownNames.forEach(name => {
+            const option = document.createElement('option');
+            option.value = name;
+            datalist.appendChild(option);
+          });
+          
+          // Auto-select the first one if the input is currently empty or contains the default placeholder
+          const currentVal = targetFieldInput ? targetFieldInput.value.trim() : '';
+          if (targetFieldInput && (!currentVal || currentVal === 'LanguageDropdown')) {
+            targetFieldInput.value = dropdownNames[0];
+            logToConsole(`Auto-selected first detected dropdown field: "${dropdownNames[0]}"`, "success");
+          }
+          
+          showNotification('success', 'PDF Loaded Successfully', `Detected ${dropdownNames.length} dropdown(s): ${dropdownNames.join(', ')}. Select one or type custom.`);
+        } else {
+          showNotification('success', 'PDF Loaded Successfully', 'Ready for JS and field injection (No dropdown fields detected).');
+        }
         
         // Update UI
         pdfDropZone.classList.add('success');
@@ -1108,7 +1162,6 @@
         pdfIconBox.innerHTML = '<i data-lucide="check" style="width: 28px; height: 28px; color: var(--accent);"></i>';
         initIcons();
         
-        showNotification('success', 'PDF Imported', 'Ready for JS and field injection.');
         validateForm();
       };
       
