@@ -954,7 +954,7 @@
       showNotification('info', 'Running', 'Injecting form choices and script blocks...');
 
       try {
-        const { PDFDocument } = PDFLib;
+        const { PDFDocument, PDFDropdown } = PDFLib;
         const pdfDoc = await PDFDocument.load(loadedPdfBytes);
         const form = pdfDoc.getForm();
 
@@ -968,11 +968,11 @@
             const field = form.getField(targetFieldName);
             fieldFound = true;
 
-            if (field.constructor.name === 'PDFDropdown') {
+            if (field instanceof PDFDropdown) {
               field.setOptions(parsedOptions);
               directInjectionSuccess = true;
             } else {
-              showNotification('warning', 'Type Mismatch', `Field "${targetFieldName}" exists, but it's a ${field.constructor.name.replace('PDF', '')}, not a Dropdown. JavaScript injection will still run.`);
+              showNotification('warning', 'Type Mismatch', `Field "${targetFieldName}" exists, but it is not a Dropdown list. JavaScript injection will still run.`);
             }
           } catch (e) {
             // Field not found
@@ -1006,7 +1006,18 @@
         triggerDownload(finalPdfBytes, outputFilename);
 
         // Success State
-        showNotification('success', 'Success!', `Dropdown "${targetFieldName}" populated. PDF saved as "${outputFilename}".`);
+        if (injectDirect && !directInjectionSuccess) {
+          if (injectJs) {
+            showNotification('warning', 'Partial Success', `JavaScript injected for "${targetFieldName}", but direct population was skipped (field not found or not a Dropdown). Saved as "${outputFilename}".`);
+          } else {
+            showNotification('warning', 'Injection Warning', `PDF saved, but dropdown choices could not be directly applied (field not found or not a Dropdown).`);
+          }
+        } else {
+          let successMessage = `Dropdown "${targetFieldName}" populated`;
+          if (injectJs) successMessage += ' and JavaScript injected';
+          successMessage += `. Saved as "${outputFilename}".`;
+          showNotification('success', 'Success!', successMessage);
+        }
         
         // Reset button
         btnIcon.innerHTML = '<i data-lucide="sparkles" style="width: 20px; height: 20px; color: white;"></i>';

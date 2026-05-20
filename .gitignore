@@ -1,0 +1,12 @@
+# Ignore test files and local environment files
+countries-list.txt
+test_clean.pdf
+test_out.pdf
+*.pdf
+*.txt
+*.js
+node_modules/
+package.json
+package-lock.json
+*.py
+.DS_Store
