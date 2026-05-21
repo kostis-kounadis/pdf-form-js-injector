@@ -1558,6 +1558,12 @@
       const dropdowns = [];
       let dropdownIdCounter = 0;
 
+      // Helper to clean up non-breaking spaces and trim whitespace
+      const cleanString = (str) => {
+        if (!str) return '';
+        return str.replace(/[\u00a0\u2007\u202f\u205f\xa0]/g, ' ').trim();
+      };
+
       const xmlFiles = Object.keys(zip.files).filter(name => 
         name.endsWith('.xml') && 
         (name.includes('word/document') || name.includes('word/header') || name.includes('word/footer'))
@@ -1589,15 +1595,15 @@
             const tagEl = sdt.getElementsByTagNameNS('*', 'tag')[0];
             const aliasEl = sdt.getElementsByTagNameNS('*', 'alias')[0];
             
-            const tagName = tagEl ? tagEl.getAttributeNS('*', 'val') || tagEl.getAttribute('w:val') || '' : '';
-            const aliasName = aliasEl ? aliasEl.getAttributeNS('*', 'val') || aliasEl.getAttribute('w:val') || '' : '';
+            const tagName = cleanString(tagEl ? tagEl.getAttributeNS('*', 'val') || tagEl.getAttribute('w:val') || '' : '');
+            const aliasName = cleanString(aliasEl ? aliasEl.getAttributeNS('*', 'val') || aliasEl.getAttribute('w:val') || '' : '');
             
             const listItems = dropDownList.getElementsByTagNameNS('*', 'listItem');
             const options = [];
             for (let j = 0; j < listItems.length; j++) {
               const item = listItems[j];
-              const value = item.getAttributeNS('*', 'value') || item.getAttribute('w:value') || '';
-              const displayText = item.getAttributeNS('*', 'displayText') || item.getAttribute('w:displayText') || '';
+              const value = cleanString(item.getAttributeNS('*', 'value') || item.getAttribute('w:value') || '');
+              const displayText = cleanString(item.getAttributeNS('*', 'displayText') || item.getAttribute('w:displayText') || '');
               
               if (value !== 'Choose an item.' && value !== '') {
                 options.push({
@@ -1634,7 +1640,7 @@
             if (parent.localName === 'ffData') {
               const nameEl = parent.getElementsByTagNameNS('*', 'name')[0];
               if (nameEl) {
-                fieldName = nameEl.getAttributeNS('*', 'val') || nameEl.getAttribute('w:val') || '';
+                fieldName = cleanString(nameEl.getAttributeNS('*', 'val') || nameEl.getAttribute('w:val') || '');
               }
               break;
             }
@@ -1645,7 +1651,7 @@
           const options = [];
           for (let j = 0; j < listEntries.length; j++) {
             const entry = listEntries[j];
-            const val = entry.getAttributeNS('*', 'val') || entry.getAttribute('w:val') || '';
+            const val = cleanString(entry.getAttributeNS('*', 'val') || entry.getAttribute('w:val') || '');
             
             if (val !== 'Choose an item.' && val !== '') {
               options.push({
