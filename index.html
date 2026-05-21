@@ -25,6 +25,15 @@
     }
   </script>
 
+  <!-- JSZip -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <script>
+    if (typeof JSZip === 'undefined') {
+      document.write('<script src="https://unpkg.com/jszip@3.10.1/dist/jszip.min.js"><\/script>');
+    }
+  </script>
+
+
   <style>
     :root {
       --bg-color: #0b0f19;
@@ -330,7 +339,7 @@
       background: rgba(255, 255, 255, 0.03);
       border: 1px solid rgba(255, 255, 255, 0.08);
       border-radius: 12px;
-      padding: 1rem 3rem 1rem 2.8rem;
+      padding: 1rem 3rem 1rem 1.2rem;
       font-family: inherit;
       color: var(--text-main);
       font-size: 1rem;
@@ -423,19 +432,21 @@
       font-weight: 600;
     }
 
-    /* Scrollbar style for custom dropdown */
-    .custom-dropdown-menu::-webkit-scrollbar {
+    /* Sleek custom scrollbars for all scrollable container divs */
+    div::-webkit-scrollbar {
       width: 6px;
+      height: 6px;
     }
-    .custom-dropdown-menu::-webkit-scrollbar-track {
+    div::-webkit-scrollbar-track {
       background: transparent;
     }
-    .custom-dropdown-menu::-webkit-scrollbar-thumb {
-      background: rgba(255, 255, 255, 0.15);
+    div::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.12);
       border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.02);
     }
-    .custom-dropdown-menu::-webkit-scrollbar-thumb:hover {
-      background: rgba(255, 255, 255, 0.3);
+    div::-webkit-scrollbar-thumb:hover {
+      background: rgba(79, 70, 229, 0.45); /* Themed indigo hover glow */
     }
 
     /* Injection Mode Toggles */
@@ -754,6 +765,39 @@
       border-color: rgba(255, 255, 255, 0.25);
     }
 
+    .icon-only-btn {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      color: var(--text-muted);
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: inline-flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      width: 32px !important;
+      height: 32px !important;
+      padding: 0 !important;
+      line-height: 0 !important;
+      flex-shrink: 0 !important;
+    }
+
+    .icon-only-btn:hover {
+      background: rgba(255, 255, 255, 0.12);
+      color: var(--text-main);
+      border-color: rgba(255, 255, 255, 0.25);
+    }
+
+    .icon-only-btn svg,
+    .icon-only-btn i {
+      display: block !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      width: 14px !important;
+      height: 14px !important;
+      flex-shrink: 0 !important;
+    }
+
     .debug-terminal {
       background: rgba(5, 5, 10, 0.65);
       border: 1px solid rgba(255, 255, 255, 0.08);
@@ -782,7 +826,19 @@
     .log-success { border-color: var(--accent); }
     .log-warning { border-color: var(--warning); }
     .log-error { border-color: var(--error); }
+
+    /* Word extracted dropdown card styles */
+    .word-extracted-item {
+      transition: all var(--transition-speed) cubic-bezier(0.4, 0, 0.2, 1) !important;
+    }
+    .word-extracted-item:hover {
+      background: rgba(255, 255, 255, 0.04) !important;
+      border-color: rgba(16, 185, 129, 0.2) !important;
+      transform: translateY(-2px);
+      box-shadow: 0 12px 24px rgba(0, 0, 0, 0.35);
+    }
   </style>
+
 </head>
 <body>
 
@@ -874,7 +930,6 @@
         </label>
         <div class="input-wrapper">
           <input type="text" id="target-field" class="text-input" placeholder="Type or Select Field e.g. CountryDropdown" autocomplete="off">
-          <i data-lucide="fingerprint" style="width: 18px; height: 18px;"></i>
           <button type="button" id="dropdown-toggle" class="dropdown-arrow-btn" style="display: none;" title="Show detected fields">
             <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="pointer-events: none;"><path d="m6 9 6 6 6-6"/></svg>
           </button>
@@ -958,7 +1013,60 @@
       </div>
 
     </div>
+
+    <!-- Word Scraper Card -->
+    <div class="dashboard-card" style="margin-top: 2rem;">
+      <div style="display: flex; align-items: center; gap: 0.75rem; border-bottom: 1px solid rgba(255, 255, 255, 0.08); padding-bottom: 1rem; margin-bottom: 0.5rem;">
+        <div class="logo-icon" style="background: linear-gradient(135deg, var(--secondary), var(--accent));">
+          <i data-lucide="file-spreadsheet" style="width: 24px; height: 24px; color: white;"></i>
+        </div>
+        <div>
+          <h2 style="font-family: 'Outfit', sans-serif; font-size: 1.5rem; font-weight: 800; background: linear-gradient(to right, #ffffff, #a7f3d0); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">
+            Word Document Dropdown Scraper
+          </h2>
+          <span style="font-size: 0.8rem; color: var(--text-muted); font-weight: 500;">Extract form options from .docx files instantly with zero token cost</span>
+        </div>
+      </div>
+
+      <!-- Word Dropzone -->
+      <div class="drop-zone" id="word-drop-zone">
+        <input type="file" id="word-file-input" accept=".docx">
+        <div class="drop-zone-icon" id="word-icon-box">
+          <i data-lucide="file-up" style="width: 28px; height: 28px;"></i>
+        </div>
+        <div class="drop-zone-title" id="word-title">Upload Word Document</div>
+        <div class="drop-zone-desc" id="word-desc">Drag & drop or click to browse (.docx)</div>
+        
+        <div class="file-details" id="word-details">
+          <div class="file-meta">
+            <i data-lucide="paperclip" style="width: 14px; height: 14px;"></i>
+            <span id="word-file-name">filename.docx</span>
+            <span id="word-file-size" style="color: var(--text-muted); font-size: 0.8rem;">(0 MB)</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Scraper Results Panel -->
+      <div id="word-results-container" style="display: none; animation: fadeIn 0.4s ease forwards;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem; border-bottom: 1px solid rgba(255, 255, 255, 0.08); padding-bottom: 0.75rem;">
+          <h3 style="font-family: 'Outfit', sans-serif; font-size: 1.05rem; font-weight: 700; color: #fff; display: flex; align-items: center; gap: 0.5rem;">
+            <i data-lucide="list-checks" style="width: 18px; height: 18px; color: var(--accent);"></i>
+            Extracted Dropdown Lists (<span id="word-dropdown-count">0</span>)
+          </h3>
+          <button id="download-all-btn" class="debug-btn" style="display: flex; align-items: center; gap: 0.4rem; padding: 0.45rem 1rem; background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(16, 185, 129, 0.3); color: #a7f3d0;">
+            <i data-lucide="download-cloud" style="width: 14px; height: 14px;"></i>
+            Download All (.zip)
+          </button>
+        </div>
+        
+        <!-- Grid list of dropdowns -->
+        <div id="word-dropdowns-list" style="display: flex; flex-direction: column; gap: 1rem; max-height: 500px; overflow-y: auto; padding-right: 0.5rem;">
+          <!-- Items will be injected here dynamically -->
+        </div>
+      </div>
+    </div>
   </main>
+
 
   <footer>
     <p>Secure local operation. Powered by <a href="https://github.com/Hopding/pdf-lib" target="_blank" rel="noopener">pdf-lib</a>. Designed for designers.</p>
@@ -1044,6 +1152,21 @@
     const modeDirectCheckbox = document.getElementById('mode-direct');
     const modeJsCheckbox = document.getElementById('mode-js');
 
+    // Word Scraper Elements
+    const wordDropZone = document.getElementById('word-drop-zone');
+    const wordFileInput = document.getElementById('word-file-input');
+    const wordTitle = document.getElementById('word-title');
+    const wordDesc = document.getElementById('word-desc');
+    const wordDetails = document.getElementById('word-details');
+    const wordFileName = document.getElementById('word-file-name');
+    const wordFileSize = document.getElementById('word-file-size');
+    const wordIconBox = document.getElementById('word-icon-box');
+    const wordResultsContainer = document.getElementById('word-results-container');
+    const wordDropdownCount = document.getElementById('word-dropdown-count');
+    const wordDropdownsList = document.getElementById('word-dropdowns-list');
+    const downloadAllBtn = document.getElementById('download-all-btn');
+
+
     const processBtn = document.getElementById('process-btn');
     const btnIcon = document.getElementById('btn-icon');
     const btnText = document.getElementById('btn-text');
@@ -1096,10 +1219,16 @@
     let loadedPdfBytes = null;
     let loadedPdfName = "document.pdf";
     let parsedOptions = [];
+    let extractedDropdowns = [];
 
     // Drag and Drop Event Listeners
     setupDragAndDrop(pdfDropZone, pdfFileInput, handlePdfSelect);
     setupDragAndDrop(optionsDropZone, optionsFileInput, handleOptionsSelect);
+    setupDragAndDrop(wordDropZone, wordFileInput, handleWordSelect);
+    if (downloadAllBtn) {
+      downloadAllBtn.addEventListener('click', downloadAllAsZip);
+    }
+
 
     // Target Field name input listener
     targetFieldInput.addEventListener('input', validateForm);
@@ -1369,6 +1498,514 @@
 
       reader.readAsText(file);
     }
+
+    // Word Scraper Logic
+    function handleWordSelect(file) {
+      if (!file.name.endsWith('.docx')) {
+        showNotification('error', 'Invalid File Type', 'Please upload a valid Word Document (.docx).');
+        resetWordDropzone();
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = async function(e) {
+        const fileBytes = new Uint8Array(e.target.result);
+        
+        logToConsole(`Word document uploaded: "${file.name}" (${(file.size / 1024).toFixed(1)} KB). Parsing dropdowns...`, "info");
+        
+        wordDropZone.classList.add('success');
+        wordTitle.textContent = "Word Document Loaded";
+        wordDesc.style.display = 'none';
+        wordFileName.textContent = truncateString(file.name, 22);
+        wordFileSize.textContent = `(${(file.size / (1024 * 1024)).toFixed(2)} MB)`;
+        wordDetails.style.display = 'block';
+        wordIconBox.innerHTML = '<i data-lucide="check" style="width: 28px; height: 28px; color: var(--accent);"></i>';
+        initIcons();
+
+        try {
+          if (typeof JSZip === 'undefined') {
+            throw new Error("JSZip library failed to load. Please check your internet connection.");
+          }
+
+          extractedDropdowns = await parseWordDropdowns(fileBytes);
+          logToConsole(`Successfully parsed Word document! Found ${extractedDropdowns.length} unique dropdown list(s).`, "success");
+          
+          if (extractedDropdowns.length > 0) {
+            renderExtractedDropdowns();
+            showNotification('success', 'Extraction Complete', `Found ${extractedDropdowns.length} unique dropdown(s). Scroll down to view them.`);
+          } else {
+            wordResultsContainer.style.display = 'none';
+            showNotification('warning', 'No Dropdowns Found', 'This Word file does not seem to contain any populated dropdown menus.');
+            logToConsole("No dropdown fields detected in word/document.xml or header/footer files.", "warning");
+          }
+        } catch (err) {
+          logToConsole(`Failed to parse Word dropdowns: ${err.message}`, "error");
+          showNotification('error', 'Parsing Failed', `Could not extract dropdowns: ${err.message}`);
+          resetWordDropzone();
+        }
+      };
+
+      reader.onerror = function() {
+        showNotification('error', 'Reading Error', 'Could not read the Word file.');
+        resetWordDropzone();
+      };
+
+      reader.readAsArrayBuffer(file);
+    }
+
+    async function parseWordDropdowns(fileBytes) {
+      const zip = await JSZip.loadAsync(fileBytes);
+      const dropdowns = [];
+      let dropdownIdCounter = 0;
+
+      const xmlFiles = Object.keys(zip.files).filter(name => 
+        name.endsWith('.xml') && 
+        (name.includes('word/document') || name.includes('word/header') || name.includes('word/footer'))
+      );
+
+      logToConsole(`Searching dropdowns in XML layers: [${xmlFiles.join(', ')}]`, "info");
+
+      const parser = new DOMParser();
+
+      for (const fileName of xmlFiles) {
+        const xmlText = await zip.files[fileName].async('string');
+        const xmlDoc = parser.parseFromString(xmlText, 'application/xml');
+
+        const parserError = xmlDoc.getElementsByTagName('parsererror')[0];
+        if (parserError) {
+          logToConsole(`XML Parse Error in "${fileName}": ${parserError.textContent.substring(0, 100)}`, "warning");
+          continue;
+        }
+
+        const sourceLabel = fileName.replace('word/', '');
+
+        // 1. Modern SDTs
+        const sdts = xmlDoc.getElementsByTagNameNS('*', 'sdt');
+        for (let i = 0; i < sdts.length; i++) {
+          const sdt = sdts[i];
+          const dropDownList = sdt.getElementsByTagNameNS('*', 'dropDownList')[0];
+          
+          if (dropDownList) {
+            const tagEl = sdt.getElementsByTagNameNS('*', 'tag')[0];
+            const aliasEl = sdt.getElementsByTagNameNS('*', 'alias')[0];
+            
+            const tagName = tagEl ? tagEl.getAttributeNS('*', 'val') || tagEl.getAttribute('w:val') || '' : '';
+            const aliasName = aliasEl ? aliasEl.getAttributeNS('*', 'val') || aliasEl.getAttribute('w:val') || '' : '';
+            
+            const listItems = dropDownList.getElementsByTagNameNS('*', 'listItem');
+            const options = [];
+            for (let j = 0; j < listItems.length; j++) {
+              const item = listItems[j];
+              const value = item.getAttributeNS('*', 'value') || item.getAttribute('w:value') || '';
+              const displayText = item.getAttributeNS('*', 'displayText') || item.getAttribute('w:displayText') || '';
+              
+              if (value !== 'Choose an item.' && value !== '') {
+                options.push({
+                  value: value,
+                  displayText: displayText || value
+                });
+              }
+            }
+
+            if (options.length > 0) {
+              const displayName = aliasName || tagName || `Dropdown_${++dropdownIdCounter}`;
+              dropdowns.push({
+                id: `modern_${dropdowns.length}_${Date.now()}`,
+                tag: tagName,
+                alias: aliasName,
+                name: displayName,
+                options: options,
+                count: options.length,
+                source: sourceLabel,
+                type: 'Modern SDT'
+              });
+            }
+          }
+        }
+
+        // 2. Legacy Form Fields
+        const ddLists = xmlDoc.getElementsByTagNameNS('*', 'ddList');
+        for (let i = 0; i < ddLists.length; i++) {
+          const ddList = ddLists[i];
+          
+          let fieldName = '';
+          let parent = ddList.parentElement;
+          while (parent) {
+            if (parent.localName === 'ffData') {
+              const nameEl = parent.getElementsByTagNameNS('*', 'name')[0];
+              if (nameEl) {
+                fieldName = nameEl.getAttributeNS('*', 'val') || nameEl.getAttribute('w:val') || '';
+              }
+              break;
+            }
+            parent = parent.parentElement;
+          }
+
+          const listEntries = ddList.getElementsByTagNameNS('*', 'listEntry');
+          const options = [];
+          for (let j = 0; j < listEntries.length; j++) {
+            const entry = listEntries[j];
+            const val = entry.getAttributeNS('*', 'val') || entry.getAttribute('w:val') || '';
+            
+            if (val !== 'Choose an item.' && val !== '') {
+              options.push({
+                value: val,
+                displayText: val
+              });
+            }
+          }
+
+          if (options.length > 0) {
+            const displayName = fieldName || `LegacyDropdown_${++dropdownIdCounter}`;
+            dropdowns.push({
+              id: `legacy_${dropdowns.length}_${Date.now()}`,
+              tag: fieldName,
+              alias: '',
+              name: displayName,
+              options: options,
+              count: options.length,
+              source: sourceLabel,
+              type: 'Legacy Form Field'
+            });
+          }
+        }
+      }
+
+      // Deduplicate unique lists
+      const uniqueDropdowns = [];
+      const seenHashes = new Set();
+
+      dropdowns.forEach(dd => {
+        const optionValues = dd.options.map(o => o.value).join('|');
+        const hash = `${dd.name}::${dd.options.length}::${optionValues.substring(0, 100)}`;
+        if (!seenHashes.has(hash)) {
+          seenHashes.add(hash);
+          uniqueDropdowns.push(dd);
+        }
+      });
+
+      return uniqueDropdowns;
+    }
+
+    function renderExtractedDropdowns() {
+      wordDropdownCount.textContent = extractedDropdowns.length;
+      wordDropdownsList.innerHTML = '';
+
+      extractedDropdowns.forEach(dd => {
+        const container = document.createElement('div');
+        container.style.background = 'rgba(255, 255, 255, 0.02)';
+        container.style.border = '1px solid rgba(255, 255, 255, 0.05)';
+        container.style.borderRadius = '16px';
+        container.style.padding = '1.25rem';
+        container.style.display = 'flex';
+        container.style.flexDirection = 'column';
+        container.style.gap = '0.75rem';
+        container.className = 'word-extracted-item';
+
+        const header = document.createElement('div');
+        header.style.display = 'flex';
+        header.style.justify = 'space-between';
+        header.style.alignItems = 'flex-start';
+        header.style.gap = '1rem';
+
+        const info = document.createElement('div');
+        
+        const titleLine = document.createElement('div');
+        titleLine.style.display = 'flex';
+        titleLine.style.alignItems = 'center';
+        titleLine.style.gap = '0.5rem';
+
+        const title = document.createElement('h4');
+        title.style.fontFamily = "'Outfit', sans-serif";
+        title.style.fontWeight = '700';
+        title.style.fontSize = '1.05rem';
+        title.style.color = '#fff';
+        title.textContent = dd.name;
+        titleLine.appendChild(title);
+
+        const typeBadge = document.createElement('span');
+        typeBadge.style.fontSize = '0.7rem';
+        typeBadge.style.padding = '0.15rem 0.45rem';
+        typeBadge.style.borderRadius = '10px';
+        typeBadge.style.background = 'rgba(255, 255, 255, 0.05)';
+        typeBadge.style.color = 'var(--text-muted)';
+        typeBadge.style.fontWeight = '600';
+        typeBadge.textContent = dd.type;
+        titleLine.appendChild(typeBadge);
+
+        info.appendChild(titleLine);
+
+        const subDetails = document.createElement('span');
+        subDetails.style.fontSize = '0.8rem';
+        subDetails.style.color = 'var(--text-muted)';
+        subDetails.textContent = `Source: ${dd.source} • ${dd.count} options`;
+        info.appendChild(subDetails);
+
+        header.appendChild(info);
+
+        const actions = document.createElement('div');
+        actions.style.display = 'flex';
+        actions.style.gap = '0.5rem';
+
+        const useBtn = document.createElement('button');
+        useBtn.className = 'debug-btn';
+        useBtn.style.background = 'rgba(16, 185, 129, 0.1)';
+        useBtn.style.borderColor = 'rgba(16, 185, 129, 0.3)';
+        useBtn.style.color = '#a7f3d0';
+        useBtn.style.display = 'flex';
+        useBtn.style.alignItems = 'center';
+        useBtn.style.gap = '0.35rem';
+        useBtn.innerHTML = '<i data-lucide="zap" style="width: 12px; height: 12px;"></i> Use in Injector';
+        useBtn.addEventListener('click', () => {
+          loadOptionsIntoInjector(dd);
+        });
+        actions.appendChild(useBtn);
+
+        const downloadBtn = document.createElement('button');
+        downloadBtn.className = 'icon-only-btn';
+        downloadBtn.title = 'Download as .txt';
+        downloadBtn.innerHTML = '<i data-lucide="download"></i>';
+        downloadBtn.addEventListener('click', () => {
+          downloadDropdownAsTxt(dd);
+        });
+        actions.appendChild(downloadBtn);
+
+        const copyBtn = document.createElement('button');
+        copyBtn.className = 'icon-only-btn';
+        copyBtn.title = 'Copy options';
+        copyBtn.innerHTML = '<i data-lucide="copy"></i>';
+        copyBtn.addEventListener('click', () => {
+          copyDropdownToClipboard(dd, copyBtn);
+        });
+        actions.appendChild(copyBtn);
+
+        header.appendChild(actions);
+        container.appendChild(header);
+
+        // Click-to-reveal toggler & options preview
+        const toggleWrapper = document.createElement('div');
+        toggleWrapper.style.display = 'flex';
+        toggleWrapper.style.alignItems = 'center';
+        toggleWrapper.style.gap = '0.5rem';
+        toggleWrapper.style.marginTop = '0.25rem';
+
+        const togglePreviewBtn = document.createElement('button');
+        togglePreviewBtn.className = 'debug-btn';
+        togglePreviewBtn.style.display = 'flex';
+        togglePreviewBtn.style.alignItems = 'center';
+        togglePreviewBtn.style.gap = '0.35rem';
+        togglePreviewBtn.style.padding = '0.3rem 0.6rem';
+        togglePreviewBtn.style.fontSize = '0.75rem';
+        togglePreviewBtn.innerHTML = '<i data-lucide="eye" style="width: 12px; height: 12px;"></i> Preview Options';
+        toggleWrapper.appendChild(togglePreviewBtn);
+
+        const previewInfo = document.createElement('span');
+        previewInfo.style.fontSize = '0.75rem';
+        previewInfo.style.color = 'var(--text-muted)';
+        previewInfo.textContent = `(${dd.count} items total)`;
+        toggleWrapper.appendChild(previewInfo);
+
+        container.appendChild(toggleWrapper);
+
+        const previewPanel = document.createElement('div');
+        previewPanel.style.display = 'none';
+        previewPanel.style.flexDirection = 'column';
+        previewPanel.style.gap = '0.1rem';
+        previewPanel.style.marginTop = '0.75rem';
+        previewPanel.style.padding = '0.4rem';
+        previewPanel.style.background = 'rgba(0, 0, 0, 0.25)';
+        previewPanel.style.borderRadius = '10px';
+        previewPanel.style.border = '1px solid rgba(255, 255, 255, 0.03)';
+        previewPanel.style.maxHeight = '220px';
+        previewPanel.style.overflowY = 'auto';
+
+        dd.options.forEach((opt, idx) => {
+          const row = document.createElement('div');
+          row.style.display = 'flex';
+          row.style.alignItems = 'center';
+          row.style.gap = '0.75rem';
+          row.style.padding = '0.35rem 0.6rem';
+          row.style.borderRadius = '6px';
+          row.style.borderBottom = '1px solid rgba(255, 255, 255, 0.01)';
+          row.style.transition = 'background 0.2s ease';
+          
+          row.addEventListener('mouseover', () => {
+            row.style.background = 'rgba(255, 255, 255, 0.03)';
+          });
+          row.addEventListener('mouseout', () => {
+            row.style.background = 'transparent';
+          });
+
+          // Number index
+          const indexBadge = document.createElement('span');
+          indexBadge.style.fontSize = '0.75rem';
+          indexBadge.style.color = 'var(--text-muted)';
+          indexBadge.style.fontFamily = "'Courier New', Courier, monospace";
+          indexBadge.style.minWidth = '28px';
+          indexBadge.style.textAlign = 'right';
+          indexBadge.style.opacity = '0.6';
+          indexBadge.textContent = `${idx + 1}.`;
+          row.appendChild(indexBadge);
+
+          // Option text
+          const textVal = document.createElement('span');
+          textVal.style.fontSize = '0.85rem';
+          textVal.style.color = '#e2e8f0';
+          textVal.style.fontWeight = '500';
+          textVal.textContent = opt.displayText;
+          row.appendChild(textVal);
+
+          previewPanel.appendChild(row);
+        });
+
+        container.appendChild(previewPanel);
+
+        // Toggle state
+        let isExpanded = false;
+        togglePreviewBtn.addEventListener('click', () => {
+          isExpanded = !isExpanded;
+          if (isExpanded) {
+            previewPanel.style.display = 'flex';
+            togglePreviewBtn.innerHTML = '<i data-lucide="eye-off" style="width: 12px; height: 12px;"></i> Hide Options';
+          } else {
+            previewPanel.style.display = 'none';
+            togglePreviewBtn.innerHTML = '<i data-lucide="eye" style="width: 12px; height: 12px;"></i> Preview Options';
+          }
+          initIcons();
+        });
+
+        wordDropdownsList.appendChild(container);
+      });
+
+      wordResultsContainer.style.display = 'block';
+      initIcons();
+    }
+
+    function loadOptionsIntoInjector(dd) {
+      parsedOptions = dd.options.map(opt => opt.value);
+      
+      optionsDropZone.classList.add('success');
+      optionsTitle.textContent = "List Loaded (From Word Scraper)";
+      optionsDesc.style.display = 'none';
+      optionsFileInfo.textContent = `${parsedOptions.length} items parsed from Word "${dd.name}"`;
+      optionsDetails.style.display = 'block';
+      optionsIconBox.innerHTML = '<i data-lucide="check" style="width: 28px; height: 28px; color: var(--accent);"></i>';
+      initIcons();
+
+      showNotification('success', 'Scraped Options Imported', `Loaded ${parsedOptions.length} options from Word dropdown "${dd.name}". Please select or type your target field below.`);
+      logToConsole(`Loaded ${parsedOptions.length} options from Word scraper into the PDF Injector options list.`, "success");
+
+      if (targetFieldInput) {
+        targetFieldInput.focus();
+        targetFieldInput.style.borderColor = 'var(--accent)';
+        targetFieldInput.style.boxShadow = '0 0 0 4px rgba(16, 185, 129, 0.25)';
+        
+        if (customDropdownList && customDropdownList.children.length > 0) {
+          customDropdownList.classList.add('show');
+        }
+
+        targetFieldInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
+
+        setTimeout(() => {
+          targetFieldInput.style.borderColor = '';
+          targetFieldInput.style.boxShadow = '';
+        }, 2500);
+      }
+
+      validateForm();
+    }
+
+    function downloadDropdownAsTxt(dd) {
+      const content = dd.options.map(opt => opt.value).join('\n');
+      const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+      const filename = `${sanitizeFilename(dd.name)}.txt`;
+      
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(blob);
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(link.href);
+      
+      logToConsole(`Downloaded text file: "${filename}"`, "success");
+    }
+
+    function copyDropdownToClipboard(dd, btnElement) {
+      const content = dd.options.map(opt => opt.value).join('\n');
+      navigator.clipboard.writeText(content)
+        .then(() => {
+          logToConsole(`Copied ${dd.count} options from "${dd.name}" to clipboard.`, "success");
+          
+          const originalHTML = btnElement.innerHTML;
+          btnElement.innerHTML = '<i data-lucide="check" style="width: 14px; height: 14px; color: var(--accent);"></i>';
+          initIcons();
+          
+          setTimeout(() => {
+            btnElement.innerHTML = originalHTML;
+            initIcons();
+          }, 2000);
+        })
+        .catch(err => {
+          logToConsole(`Failed to copy to clipboard: ${err.message}`, "error");
+        });
+    }
+
+    async function downloadAllAsZip() {
+      if (extractedDropdowns.length === 0) return;
+
+      logToConsole("Preparing ZIP file with all extracted dropdowns...", "info");
+      downloadAllBtn.disabled = true;
+      const originalHTML = downloadAllBtn.innerHTML;
+      downloadAllBtn.innerHTML = '<div class="spinner" style="width:14px; height:14px; border-width:2px; border-top-width:2px;"></div> Packaging ZIP...';
+
+      try {
+        const zip = new JSZip();
+        
+        extractedDropdowns.forEach(dd => {
+          const content = dd.options.map(opt => opt.value).join('\n');
+          const fileName = `${sanitizeFilename(dd.name)}.txt`;
+          zip.file(fileName, content);
+        });
+
+        const zipBlob = await zip.generateAsync({ type: "blob" });
+        const zipFilename = "word_scraped_dropdowns.zip";
+        
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(zipBlob);
+        link.download = zipFilename;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(link.href);
+
+        logToConsole(`Successfully downloaded ZIP: "${zipFilename}"`, "success");
+        showNotification('success', 'Download Complete', 'ZIP file successfully downloaded.');
+      } catch (err) {
+        logToConsole(`ZIP packaging failed: ${err.message}`, "error");
+        showNotification('error', 'ZIP Export Failed', `Failed to export ZIP archive: ${err.message}`);
+      } finally {
+        downloadAllBtn.disabled = false;
+        downloadAllBtn.innerHTML = originalHTML;
+        initIcons();
+      }
+    }
+
+    function sanitizeFilename(str) {
+      return str.replace(/[^a-z0-9_\-]/gi, '_').toLowerCase();
+    }
+
+    function resetWordDropzone() {
+      extractedDropdowns = [];
+      wordDropZone.classList.remove('success');
+      wordTitle.textContent = "Upload Word Document";
+      wordDesc.style.display = 'block';
+      wordDetails.style.display = 'none';
+      wordIconBox.innerHTML = '<i data-lucide="file-up" style="width: 28px; height: 28px;"></i>';
+      wordResultsContainer.style.display = 'none';
+      initIcons();
+    }
+
 
     // Validation
     function validateForm() {
